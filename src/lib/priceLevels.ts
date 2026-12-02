@@ -1,5 +1,12 @@
 import type { Level } from '../types'
 
+export const levelLabel: Record<Level, string> = {
+  negative: 'Záporná',
+  cheap: 'Levná',
+  mid: 'Střední',
+  expensive: 'Drahá',
+}
+
 export function getLevels(prices: number[]): Level[] {
   const sorted = prices.filter((price) => price >= 0).sort((a, b) => a - b)
   const count = sorted.length
