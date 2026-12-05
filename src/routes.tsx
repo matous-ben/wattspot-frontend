@@ -13,6 +13,7 @@ import { LandingPage } from './pages/LandingPage'
 import { DemoPage } from './pages/DemoPage'
 import { LoginPage } from './pages/LoginPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { WelcomePage } from './pages/onboarding/WelcomePage'
 import { LocationPage } from './pages/onboarding/LocationPage'
 import { PvPage } from './pages/onboarding/PvPage'
@@ -69,4 +70,5 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  { path: '*', element: <NotFoundPage /> },
 ])
