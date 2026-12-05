@@ -6,6 +6,7 @@ import { PricesPage } from './pages/PricesPage'
 import { RecommendationDetailPage } from './pages/RecommendationDetailPage'
 import { RecommendationsPage } from './pages/RecommendationsPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { ComponentPreviewPage } from './pages/ComponentPreviewPage'
 import { RegistrationPage } from './pages/RegistrationPage'
 import { LandingPage } from './pages/LandingPage'
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
           },
           { path: 'appliances', element: <AppliancesPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
           ...developmentRoutes,
         ],
       },

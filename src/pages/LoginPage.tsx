@@ -9,7 +9,7 @@ import { getOnboardingRedirect } from '../lib/onboarding'
 import { useApp } from '../state/AppContext'
 
 export function LoginPage() {
-  const { state, isReady } = useApp()
+  const { state, dispatch, isReady } = useApp()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -32,6 +32,7 @@ export function LoginPage() {
       return
     }
 
+    dispatch({ type: 'login' })
     setIsLoading(true)
     const destination =
       getOnboardingRedirect(state.user, state.appliances) ?? '/dashboard'

@@ -19,6 +19,9 @@ type AppProviderProps = {
 }
 
 const storageKey = 'wattspot'
+type StoredAppState = Omit<AppState, 'isAuthenticated'> & {
+  isAuthenticated?: boolean
+}
 
 export function AppProvider({ children }: AppProviderProps) {
   const [state, dispatch] = useReducer(appReducer, initialAppState)
@@ -128,10 +131,16 @@ function readStoredState(): { state: AppState; issue: StorageIssue | null } {
     }
   }
 
-  return { state: parsedValue, issue: null }
+  return {
+    state: {
+      ...parsedValue,
+      isAuthenticated: parsedValue.isAuthenticated ?? Boolean(parsedValue.user),
+    },
+    issue: null,
+  }
 }
 
-function isAppState(value: unknown): value is AppState {
+function isAppState(value: unknown): value is StoredAppState {
   if (!isRecord(value)) return false
   const isValidUser = value.user === null || isUser(value.user)
   const isValidAppliances =
@@ -140,6 +149,8 @@ function isAppState(value: unknown): value is AppState {
   return (
     isValidUser &&
     isValidAppliances &&
+    (value.isAuthenticated === undefined ||
+      typeof value.isAuthenticated === 'boolean') &&
     (value.theme === 'dark' || value.theme === 'light')
   )
 }

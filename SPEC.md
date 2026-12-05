@@ -252,7 +252,7 @@ src/
 
 **Záložky TabBaru / Sidebaru:** Domů → `/dashboard` (aktivní i na `/prices`), Doporučení → `/recommendations`, Spotřebiče → `/appliances`, Profil → `/settings`.
 
-**Route guard:** `ProtectedRoute` pustí na `/dashboard`, `/prices`, `/recommendations*`, `/appliances`, `/profile`, `/settings` jen když v Contextu je `user`. Jinak redirect na `/login`. Po registraci se `user` uloží a vede se na onboarding. Odhlášení smaže `user` a vrací na `/`.
+**Route guard:** `ProtectedRoute` pustí na `/dashboard`, `/prices`, `/recommendations*`, `/appliances`, `/profile`, `/settings` jen když je uživatel přihlášený. Bez uloženého profilu přesměruje na `/login`; s uloženým, ale odhlášeným profilem na `/`. Po registraci se `user` uloží a vede se na onboarding. Odhlášení zruší stav přihlášení, ale zachová lokální profil a domácnost. U dříve uložených dat bez příznaku přihlášení se jeho hodnota odvodí z existence profilu.
 
 ---
 

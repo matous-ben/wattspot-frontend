@@ -19,6 +19,7 @@ export function OnboardingGuard() {
   }
 
   if (!state.user) return <Navigate to="/register" replace />
+  if (!state.isAuthenticated) return <Navigate to="/login" replace />
 
   const redirect = getOnboardingRedirect(state.user, state.appliances)
   const isDoneStep = pathname === '/onboarding/done'

@@ -31,7 +31,11 @@ export function RegistrationPage() {
   if (state.user) {
     return (
       <Navigate
-        to={getOnboardingRedirect(state.user, state.appliances) ?? '/dashboard'}
+        to={
+          state.isAuthenticated
+            ? getOnboardingRedirect(state.user, state.appliances) ?? '/dashboard'
+            : '/login'
+        }
         replace
       />
     )
