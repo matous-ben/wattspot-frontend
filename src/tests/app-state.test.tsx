@@ -63,6 +63,14 @@ describe('appReducer', () => {
 
   it('updates the user and theme through actions from the SPEC', () => {
     const registered = appReducer(initialAppState, { type: 'register', user })
+    const withPostalCode = appReducer(registered, {
+      type: 'setPostalCode',
+      postalCode: '500 03',
+    })
+    const withOnboardingStep = appReducer(registered, {
+      type: 'setOnboardingStep',
+      step: 'location',
+    })
     const withPv = appReducer(registered, {
       type: 'setPv',
       hasPv: true,
@@ -75,6 +83,8 @@ describe('appReducer', () => {
     const loggedOut = appReducer(withLightTheme, { type: 'logout' })
 
     expect(withPv.user?.pv?.kwp).toBe(8)
+    expect(withPostalCode.user?.postalCode).toBe('500 03')
+    expect(withOnboardingStep.user?.onboardingStep).toBe('location')
     expect(withLightTheme.theme).toBe('light')
     expect(loggedOut.user).toBeNull()
   })

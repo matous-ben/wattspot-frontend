@@ -146,6 +146,13 @@ function isAppState(value: unknown): value is AppState {
 
 function isUser(value: unknown): value is User {
   if (!isRecord(value)) return false
+  const isOnboardingStep =
+    value.onboardingStep === undefined ||
+    value.onboardingStep === 'welcome' ||
+    value.onboardingStep === 'location' ||
+    value.onboardingStep === 'pv' ||
+    value.onboardingStep === 'appliances' ||
+    value.onboardingStep === 'done'
   const pvIsValid =
     value.pv === undefined ||
     (isRecord(value.pv) &&
@@ -161,6 +168,7 @@ function isUser(value: unknown): value is User {
     typeof value.email === 'string' &&
     typeof value.hasPv === 'boolean' &&
     typeof value.postalCode === 'string' &&
+    isOnboardingStep &&
     pvIsValid
   )
 }

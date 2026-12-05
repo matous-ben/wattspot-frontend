@@ -17,6 +17,13 @@ export type PvPoint = {
 
 export type PvOrientation = 'south' | 'east-west' | 'south-east'
 
+export type OnboardingStep =
+  | 'welcome'
+  | 'location'
+  | 'pv'
+  | 'appliances'
+  | 'done'
+
 export type PvForecastPoint = {
   hour: number
   kwPerKwp: number
@@ -40,6 +47,7 @@ export type User = {
   email: string
   hasPv: boolean
   postalCode: string
+  onboardingStep?: OnboardingStep
   pv?: {
     kwp: number
     orientation: PvOrientation
