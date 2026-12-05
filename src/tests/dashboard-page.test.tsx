@@ -83,7 +83,9 @@ describe('DashboardPage', () => {
         name: 'Hodinové ceny elektřiny',
       }),
     ).toBeInTheDocument()
-    expect(getPrices).toHaveBeenCalledWith('today')
+    expect(getPrices).toHaveBeenCalledWith('today', {
+      simulateError: false,
+    })
     expect(screen.queryByText('Ceny se podařilo načíst.')).not.toBeInTheDocument()
   })
 
@@ -109,27 +111,33 @@ describe('DashboardPage', () => {
         name: 'Hodinové ceny elektřiny',
       }),
     ).toBeInTheDocument()
-    expect(getPrices).toHaveBeenLastCalledWith('today')
+    expect(getPrices).toHaveBeenLastCalledWith('today', {
+      simulateError: false,
+    })
   })
 
   it('recovers from the URL error demo and shows a success toast after retry', async () => {
-    vi.mocked(getPrices).mockResolvedValue(priceFixtures.today)
+    vi.mocked(getPrices)
+      .mockRejectedValueOnce(new Error('Simulated price API failure'))
+      .mockResolvedValueOnce(priceFixtures.today)
 
     renderDashboard('/dashboard?error=1')
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         'Ceny se nepodařilo načíst. Zkontroluj připojení a zkus to znovu.',
       ),
     ).toBeInTheDocument()
-    expect(getPrices).not.toHaveBeenCalled()
+    expect(getPrices).toHaveBeenCalledWith('today', { simulateError: true })
 
     fireEvent.click(screen.getByRole('button', { name: 'Zkusit znovu' }))
 
     expect(
       await screen.findByText('Ceny se podařilo načíst.'),
     ).toBeInTheDocument()
-    expect(getPrices).toHaveBeenCalledWith('today')
+    expect(getPrices).toHaveBeenLastCalledWith('today', {
+      simulateError: false,
+    })
   })
 
   it('shows the error state and can retry a rejected request', async () => {

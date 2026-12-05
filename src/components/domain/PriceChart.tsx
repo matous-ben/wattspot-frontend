@@ -21,7 +21,10 @@ const legendLevels: Level[] = ['cheap', 'mid', 'expensive', 'negative']
 
 export function PriceChart({ points, levels, nowHour }: PriceChartProps) {
   const [selectedHour, setSelectedHour] = useState<number | null>(null)
-  const maxPrice = Math.max(0, ...points.map(({ price }) => price)) || 1
+  const minPrice = Math.min(0, ...points.map(({ price }) => price))
+  const maxPrice = Math.max(0, ...points.map(({ price }) => price))
+  const priceRange = maxPrice - minPrice || 1
+  const zeroPosition = (maxPrice / priceRange) * 100
   const selectedIndex = points.findIndex(({ hour }) => hour === selectedHour)
   const selectedPoint = points[selectedIndex]
 
@@ -32,7 +35,7 @@ export function PriceChart({ points, levels, nowHour }: PriceChartProps) {
     >
       <h2 className="text-xl leading-6 font-semibold">Ceny po hodinách</h2>
       <div className="relative mt-5">
-        <div className="relative flex h-40 items-end gap-0.5 md:h-48 lg:h-64">
+        <div className="relative flex h-40 gap-0.5 md:h-48 lg:h-64">
           {points.map((point, index) => (
             <button
               key={point.hour}
@@ -40,19 +43,25 @@ export function PriceChart({ points, levels, nowHour }: PriceChartProps) {
               onClick={() => setSelectedHour(point.hour)}
               aria-label={`${String(point.hour).padStart(2, '0')}:00, ${formatPrice(point.price)} Kč/kWh, ${levelLabel[levels[index]]}`}
               aria-pressed={selectedHour === point.hour}
-              className="group relative flex h-full min-w-0 flex-1 items-end justify-center rounded-t-sm focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+              className="group relative h-full min-w-0 flex-1 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
             >
               <span
                 aria-hidden="true"
-                className={`w-full min-w-1 rounded-t-sm transition-[height] duration-300 motion-reduce:transition-none ${levelClasses[levels[index]]} ${
+                className={`absolute left-0 w-full min-w-1 transition-[top,height] duration-300 motion-reduce:transition-none ${point.price < 0 ? 'rounded-b-sm' : 'rounded-t-sm'} ${levelClasses[levels[index]]} ${
                   selectedHour === point.hour ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'
                 }`}
                 style={{
-                  height: `${Math.max(8, (Math.max(point.price, 0) / maxPrice) * 100)}%`,
+                  top: `${point.price < 0 ? zeroPosition : zeroPosition - (point.price / priceRange) * 100}%`,
+                  height: `${(Math.abs(point.price) / priceRange) * 100}%`,
                 }}
               />
             </button>
           ))}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 z-10 border-t border-fg-muted/70"
+            style={{ top: `${zeroPosition}%` }}
+          />
           {nowHour !== undefined && (
             <div
               aria-hidden="true"
