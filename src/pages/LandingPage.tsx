@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { PriceChart } from '../components/domain/PriceChart'
 import { Button } from '../components/ui/Button'
 import { Logo } from '../components/ui/Logo'
@@ -55,6 +55,12 @@ export function LandingPage() {
           >
             Přihlásit se
           </Button>
+          <Link
+            to="/demo"
+            className="inline-flex min-h-11 w-full items-center justify-center px-3 text-sm font-semibold text-accent hover:underline focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Prohlédnout ukázku
+          </Link>
           <p className="pt-1 text-center text-sm text-fg-muted">
             Zdroj dat: OTE-CR
           </p>

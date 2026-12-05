@@ -5,6 +5,7 @@ import { matchRoutes, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '../components/layout/ProtectedRoute'
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage'
 import { LandingPage } from '../pages/LandingPage'
+import { DemoPage } from '../pages/DemoPage'
 import { LoginPage } from '../pages/LoginPage'
 import { RegistrationPage } from '../pages/RegistrationPage'
 import { SettingsPage } from '../pages/SettingsPage'
@@ -27,6 +28,7 @@ function AuthRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/demo" element={<DemoPage />} />
       <Route path="/register" element={<RegistrationPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -64,6 +66,7 @@ describe('public and auth pages', () => {
   it('registers the public, onboarding, and protected routes', () => {
     for (const path of [
       '/',
+      '/demo',
       '/register',
       '/login',
       '/forgot-password',
@@ -97,6 +100,16 @@ describe('public and auth pages', () => {
     expect(
       screen.getByRole('link', { name: 'Přihlásit se' }),
     ).toHaveAttribute('href', '/login')
+  })
+
+  it('lets visitors open the public demo from the landing page', async () => {
+    renderAuth('/')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Prohlédnout ukázku' }))
+
+    expect(
+      await screen.findByText('Ukázkový přehled'),
+    ).toBeInTheDocument()
   })
 
   it('blocks login without a saved profile and accepts its matching email', async () => {
