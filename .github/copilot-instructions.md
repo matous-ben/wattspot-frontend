@@ -28,3 +28,7 @@
 - **Design Tokens Only:** Use the semantic CSS variables and `@theme` utilities defined in `src/index.css` (`bg-app`, `bg-surface`, `text-fg`, `bg-accent`, `bg-cheap`, etc.). Never hardcode raw hex colors in JSX.
 - **UI States:** Every data-driven screen must handle all 6 states: populated, loading (`Skeleton`), error, empty, not found, and success toast.
 - **Accessibility & UX:** One primary button per screen, minimum `44x44px` touch targets, `tabular-nums` on all numeric values, `aria-label` on icon-only buttons, and never convey status by color alone.
+
+## 5. Git and Pull Request Metadata
+- Do not add AI-assisted, Copilot, or similar attribution to commit messages, pull request titles or descriptions, or merge messages. This includes `Co-authored-by: Copilot` trailers.
+- Do not rewrite already merged history to remove prior attribution; follow this rule for future changes.
