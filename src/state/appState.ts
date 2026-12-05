@@ -1,4 +1,4 @@
-import type { Appliance, User } from '../types'
+import type { Appliance, OnboardingStep, User } from '../types'
 
 export type Theme = 'dark' | 'light'
 
@@ -11,6 +11,8 @@ export type AppState = {
 export type AppAction =
   | { type: 'register'; user: User }
   | { type: 'logout' }
+  | { type: 'setOnboardingStep'; step: OnboardingStep }
+  | { type: 'setPostalCode'; postalCode: string }
   | { type: 'setPv'; hasPv: boolean; pv?: NonNullable<User['pv']> }
   | { type: 'addAppliance'; appliance: Appliance }
   | { type: 'updateAppliance'; appliance: Appliance }
@@ -31,6 +33,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, user: action.user }
     case 'logout':
       return { ...state, user: null }
+    case 'setOnboardingStep':
+      if (!state.user) return state
+      return {
+        ...state,
+        user: { ...state.user, onboardingStep: action.step },
+      }
+    case 'setPostalCode':
+      if (!state.user) return state
+      return {
+        ...state,
+        user: { ...state.user, postalCode: action.postalCode },
+      }
     case 'setPv':
       if (!state.user) return state
       return {
