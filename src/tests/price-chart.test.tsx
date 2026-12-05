@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PriceChart } from '../components/domain/PriceChart'
 import priceFixtures from '../data/prices.json'
+import pvForecast from '../data/pv-forecast.json'
 import { getLevels } from '../lib/priceLevels'
 
 afterEach(cleanup)
@@ -57,5 +58,34 @@ describe('PriceChart', () => {
     expect(Number.parseFloat(negativeBar!.style.top)).toBeGreaterThan(90)
     expect(Number.parseFloat(negativeBar!.style.height)).toBeGreaterThan(0)
     expect(Number.parseFloat(positiveBar!.style.top)).toBeLessThan(90)
+  })
+
+  it('renders a compact, non-interactive chart with a mock solar curve', () => {
+    const points = priceFixtures.today.points
+    const levels = getLevels(points.map(({ price }) => price))
+    const production = pvForecast.profiles.south.map(({ hour, kwPerKwp }) => ({
+      hour,
+      kw: kwPerKwp * 8,
+    }))
+
+    const { container } = render(
+      <PriceChart
+        points={points}
+        levels={levels}
+        nowHour={12}
+        production={production}
+        compact
+      />,
+    )
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Hodinové ceny elektřiny a odhad výroby FVE',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ceny po hodinách')).not.toBeInTheDocument()
+    expect(container.querySelector('polyline')).toHaveClass('stroke-solar')
+    expect(screen.getByText('Teď')).toBeInTheDocument()
   })
 })
