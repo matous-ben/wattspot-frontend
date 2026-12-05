@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import priceFixtures from '../data/prices.json'
 import { getPrices } from '../data/api'
 import { DemoPage } from '../pages/DemoPage'
+import { AppProvider } from '../state/AppProvider'
+import { installLocalStorageMock } from './mockStorage'
 
 vi.mock('../data/api', () => ({
   getPrices: vi.fn(),
@@ -12,21 +14,25 @@ vi.mock('../data/api', () => ({
 
 function renderDemo() {
   return render(
-    <MemoryRouter initialEntries={['/demo']}>
-      <Routes>
-        <Route path="/demo" element={<DemoPage />} />
-        <Route path="/register" element={<h1>Registrace</h1>} />
-      </Routes>
-    </MemoryRouter>,
+    <AppProvider>
+      <MemoryRouter initialEntries={['/demo']}>
+        <Routes>
+          <Route path="/demo" element={<DemoPage />} />
+          <Route path="/register" element={<h1>Registrace</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </AppProvider>,
   )
 }
 
 beforeEach(() => {
+  installLocalStorageMock()
   vi.mocked(getPrices).mockResolvedValue(priceFixtures.today)
 })
 
 afterEach(() => {
   cleanup()
+  window.localStorage.clear()
   vi.resetAllMocks()
 })
 
@@ -45,6 +51,9 @@ describe('DemoPage', () => {
         name: 'Hodinové ceny elektřiny',
       }),
     ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Zatím tu nic není' }),
+    ).not.toBeInTheDocument()
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Zavřít upozornění' }),

@@ -1,28 +1,81 @@
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { DashboardPage } from '../pages/DashboardPage'
 import priceFixtures from '../data/prices.json'
-import type { DayPrices } from '../types'
+import { AppProvider } from '../state/AppProvider'
+import type { Appliance, DayPrices, User } from '../types'
 import { getPrices } from '../data/api'
+import { installLocalStorageMock } from './mockStorage'
 
 vi.mock('../data/api', () => ({
   getPrices: vi.fn(),
 }))
 
+const user: User = {
+  email: 'student@example.cz',
+  hasPv: false,
+  postalCode: '50003',
+}
+
+const washingMachine: Appliance = {
+  id: 'washer-1',
+  name: 'Pračka',
+  powerKw: 2,
+  durationH: 2,
+  enabled: true,
+  icon: 'washing-machine',
+}
+
+const recommendationPrices: DayPrices = {
+  date: '2026-11-26',
+  points: [
+    { hour: 0, price: 5 },
+    { hour: 1, price: 1 },
+    { hour: 2, price: 2 },
+    { hour: 3, price: 4 },
+  ],
+}
+
 afterEach(() => {
   cleanup()
+  window.localStorage.clear()
   vi.resetAllMocks()
+  vi.useRealTimers()
 })
 
-function renderDashboard(initialEntry = '/dashboard') {
+beforeEach(() => {
+  installLocalStorageMock()
+  vi.setSystemTime(new Date(2026, 10, 26, 0))
+})
+
+function renderDashboard(
+  initialEntry = '/dashboard',
+  appliances: Appliance[] = [],
+  profile: User | null = null,
+) {
+  window.localStorage.setItem(
+    'wattspot',
+    JSON.stringify({ user: profile, appliances, theme: 'dark' }),
+  )
+
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route path="/dashboard" element={<DashboardPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <AppProvider>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/appliances" element={<h1>Spotřebiče</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </AppProvider>,
   )
 }
 
@@ -41,6 +94,7 @@ describe('DashboardPage', () => {
       screen.getByRole('status', { name: 'Načítají se ceny' }),
     ).toBeInTheDocument()
 
+    await waitFor(() => expect(getPrices).toHaveBeenCalled())
     await act(async () => resolveRequest(priceFixtures.today))
 
     expect(
@@ -63,6 +117,70 @@ describe('DashboardPage', () => {
       await screen.findByText(
         'Pro tento den zatím nemáme žádné hodinové ceny.',
       ),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the appliance recommendation with the highest estimated saving', async () => {
+    vi.mocked(getPrices).mockResolvedValue(recommendationPrices)
+    const heater: Appliance = {
+      id: 'heater-1',
+      name: 'Topení',
+      powerKw: 4,
+      durationH: 2,
+      enabled: true,
+      icon: 'zap',
+    }
+
+    renderDashboard('/dashboard', [washingMachine, heater], user)
+
+    expect(await screen.findByRole('heading', { name: 'Topení' }))
+      .toBeInTheDocument()
+    expect(screen.getByText('Ušetříš zhruba 28 Kč')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Pračka' }))
+      .not.toBeInTheDocument()
+  })
+
+  it('shows the model PV production curve only for a profile with PV', async () => {
+    vi.mocked(getPrices).mockResolvedValue(recommendationPrices)
+    renderDashboard('/dashboard', [], {
+      ...user,
+      hasPv: true,
+      pv: { kwp: 8, orientation: 'south', tiltDeg: 35 },
+    })
+
+    expect(
+      await screen.findByRole('region', {
+        name: 'Hodinové ceny elektřiny a odhad výroby FVE',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('offers to add an appliance when the profile has no appliances', async () => {
+    vi.mocked(getPrices).mockResolvedValue(recommendationPrices)
+    renderDashboard('/dashboard', [], user)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Zatím tu nic není' }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Přidat spotřebič' }))
+    expect(await screen.findByRole('heading', { name: 'Spotřebiče' }))
+      .toBeInTheDocument()
+  })
+
+  it('explains when enabled appliances have no cheaper time window', async () => {
+    vi.mocked(getPrices).mockResolvedValue({
+      ...recommendationPrices,
+      points: recommendationPrices.points.map((point) => ({
+        ...point,
+        price: 5,
+      })),
+    })
+    renderDashboard('/dashboard', [washingMachine], user)
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Žádné doporučení nenalezeno',
+      }),
     ).toBeInTheDocument()
   })
 

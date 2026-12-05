@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Clock, TriangleAlert } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Clock, Plug, Search, TriangleAlert } from 'lucide-react'
 import { PriceChart } from '../components/domain/PriceChart'
+import { RecommendationCard } from '../components/domain/RecommendationCard'
 import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -12,6 +13,10 @@ import { Skeleton } from '../components/ui/Skeleton'
 import { getPrices } from '../data/api'
 import { formatDate, formatPrice } from '../lib/format'
 import { getLevels, levelLabel } from '../lib/priceLevels'
+import { getRecommendations } from '../lib/recommend'
+import { scalePvProfile } from '../lib/pvProduction'
+import { useApp } from '../state/AppContext'
+import pvForecast from '../data/pv-forecast.json'
 import type { DayPrices, Level } from '../types'
 
 type Day = 'today' | 'tomorrow'
@@ -28,6 +33,8 @@ const dayOptions: { value: Day; label: string }[] = [
 ]
 
 export function DashboardPage() {
+  const { state, isReady } = useApp()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const showError = searchParams.get('error') === '1'
   const showEmpty = searchParams.get('empty') === '1'
@@ -41,6 +48,12 @@ export function DashboardPage() {
 
   useEffect(() => {
     let active = true
+
+    if (!isReady) {
+      return () => {
+        active = false
+      }
+    }
 
     if (showEmpty) {
       return () => {
@@ -78,7 +91,7 @@ export function DashboardPage() {
     return () => {
       active = false
     }
-  }, [day, retryCount, showEmpty, showError])
+  }, [day, isReady, retryCount, showEmpty, showError])
 
   useEffect(() => {
     if (!successToast) return
@@ -125,6 +138,30 @@ export function DashboardPage() {
       : -1
   const selectedLevel =
     selectedIndex >= 0 ? readyState?.levels[selectedIndex] : undefined
+  const pvProduction =
+    state.user?.hasPv && state.user.pv
+      ? scalePvProfile(
+          pvForecast.profiles[state.user.pv.orientation],
+          state.user.pv.kwp,
+        )
+      : undefined
+  const recommendations = readyState
+    ? getRecommendations(
+        readyState.prices.points,
+        state.appliances,
+        new Date().getHours(),
+        pvProduction,
+      )
+    : []
+  const bestRecommendation = [...recommendations].sort(
+    (first, second) => second.savingKc - first.savingKc,
+  )[0]
+  const recommendedAppliance = state.appliances.find(
+    ({ id }) => id === bestRecommendation?.applianceId,
+  )
+  const hasEnabledAppliances = state.appliances.some(
+    (appliance) => appliance.enabled,
+  )
 
   return (
     <div className="space-y-6">
@@ -230,7 +267,38 @@ export function DashboardPage() {
             points={readyState.prices.points}
             levels={readyState.levels}
             nowHour={day === 'today' ? new Date().getHours() : undefined}
+            production={pvProduction}
           />
+          {state.user && (
+            <section aria-label="Doporučené okno">
+              <h2 className="mb-3 text-xl leading-6 font-semibold">
+                Doporučené okno
+              </h2>
+              {bestRecommendation && recommendedAppliance ? (
+                <RecommendationCard
+                  appliance={recommendedAppliance}
+                  recommendation={bestRecommendation}
+                />
+              ) : !hasEnabledAppliances ? (
+                <EmptyState
+                  icon={<Plug size={28} strokeWidth={2} />}
+                  title="Zatím tu nic není"
+                  text="Přidej nebo zapni první spotřebič a ukážeme ti, kdy ho pustit."
+                  action={
+                    <Button onClick={() => navigate('/appliances')}>
+                      Přidat spotřebič
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={<Search size={28} strokeWidth={2} />}
+                  title="Žádné doporučení nenalezeno"
+                  text="Pro vybraný den jsme nenašli časové okno s úsporou oproti spuštění právě teď."
+                />
+              )}
+            </section>
+          )}
           <p className="text-xs text-fg-muted">Zdroj: OTE-CR</p>
         </>
       )}
