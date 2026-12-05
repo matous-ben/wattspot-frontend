@@ -76,17 +76,26 @@ describe('appReducer', () => {
       hasPv: true,
       pv: { kwp: 8, orientation: 'south', tiltDeg: 30 },
     })
+    const withoutPv = appReducer(withPv, { type: 'setPv', hasPv: false })
     const withLightTheme = appReducer(withPv, {
       type: 'setTheme',
       theme: 'light',
     })
     const loggedOut = appReducer(withLightTheme, { type: 'logout' })
+    const loggedIn = appReducer(loggedOut, { type: 'login' })
 
     expect(withPv.user?.pv?.kwp).toBe(8)
     expect(withPostalCode.user?.postalCode).toBe('500 03')
     expect(withOnboardingStep.user?.onboardingStep).toBe('location')
     expect(withLightTheme.theme).toBe('light')
-    expect(loggedOut.user).toBeNull()
+    expect(withoutPv.user).toMatchObject({
+      hasPv: false,
+      pv: { kwp: 8, orientation: 'south', tiltDeg: 30 },
+    })
+    expect(registered.isAuthenticated).toBe(true)
+    expect(loggedOut.isAuthenticated).toBe(false)
+    expect(loggedOut.user).toEqual(withLightTheme.user)
+    expect(loggedIn.isAuthenticated).toBe(true)
   })
 })
 
@@ -96,6 +105,8 @@ function StateProbe() {
   return (
     <div>
       <p>{isReady ? 'Připraveno' : 'Načítání'}</p>
+      <p>{state.isAuthenticated ? 'Přihlášen' : 'Odhlášen'}</p>
+      <p>{state.user?.email}</p>
       <p>{state.appliances.map(({ name }) => name).join(', ')}</p>
       {storageIssue && <div role="alert">{storageIssue.message}</div>}
       <button
@@ -114,6 +125,54 @@ function StateProbe() {
 }
 
 describe('AppProvider persistence', () => {
+  it('migrates older saved profiles to authenticated state', async () => {
+    window.localStorage.setItem(
+      'wattspot',
+      JSON.stringify({
+        user,
+        appliances: [washingMachine],
+        theme: 'dark',
+      }),
+    )
+
+    render(
+      <AppProvider>
+        <StateProbe />
+      </AppProvider>,
+    )
+
+    expect(await screen.findByText('Přihlášen')).toBeInTheDocument()
+    expect(screen.getByText('matous@example.cz')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(
+        JSON.parse(window.localStorage.getItem('wattspot') ?? '{}')
+          .isAuthenticated,
+      ).toBe(true)
+    })
+  })
+
+  it('preserves an explicitly logged-out state when hydrating', async () => {
+    window.localStorage.setItem(
+      'wattspot',
+      JSON.stringify({
+        user,
+        isAuthenticated: false,
+        appliances: [washingMachine],
+        theme: 'dark',
+      }),
+    )
+
+    render(
+      <AppProvider>
+        <StateProbe />
+      </AppProvider>,
+    )
+
+    expect(await screen.findByText('Odhlášen')).toBeInTheDocument()
+    expect(screen.getByText('matous@example.cz')).toBeInTheDocument()
+    expect(screen.getByText('Pračka')).toBeInTheDocument()
+  })
+
   it('hydrates state from localStorage and persists reducer updates', async () => {
     window.localStorage.setItem(
       'wattspot',

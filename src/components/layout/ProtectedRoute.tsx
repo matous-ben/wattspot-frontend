@@ -18,6 +18,7 @@ export function ProtectedRoute() {
   }
 
   if (!state.user) return <Navigate to="/login" replace />
+  if (!state.isAuthenticated) return <Navigate to="/" replace />
 
   const redirect = getOnboardingRedirect(state.user, state.appliances)
   if (redirect) return <Navigate to={redirect} replace />

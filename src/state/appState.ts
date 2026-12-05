@@ -4,12 +4,14 @@ export type Theme = 'dark' | 'light'
 
 export type AppState = {
   user: User | null
+  isAuthenticated: boolean
   appliances: Appliance[]
   theme: Theme
 }
 
 export type AppAction =
   | { type: 'register'; user: User }
+  | { type: 'login' }
   | { type: 'logout' }
   | { type: 'setOnboardingStep'; step: OnboardingStep }
   | { type: 'setPostalCode'; postalCode: string }
@@ -23,6 +25,7 @@ export type AppAction =
 
 export const initialAppState: AppState = {
   user: null,
+  isAuthenticated: false,
   appliances: [],
   theme: 'dark',
 }
@@ -30,9 +33,11 @@ export const initialAppState: AppState = {
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'register':
-      return { ...state, user: action.user }
+      return { ...state, user: action.user, isAuthenticated: true }
+    case 'login':
+      return state.user ? { ...state, isAuthenticated: true } : state
     case 'logout':
-      return { ...state, user: null }
+      return { ...state, isAuthenticated: false }
     case 'setOnboardingStep':
       if (!state.user) return state
       return {
@@ -52,7 +57,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         user: {
           ...state.user,
           hasPv: action.hasPv,
-          pv: action.hasPv ? action.pv ?? state.user.pv : undefined,
+          pv: action.hasPv ? action.pv ?? state.user.pv : state.user.pv,
         },
       }
     case 'addAppliance':
