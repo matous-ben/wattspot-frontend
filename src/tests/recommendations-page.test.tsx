@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPrices } from '../data/api'
 import { RecommendationsPage } from '../pages/RecommendationsPage'
 import { AppProvider } from '../state/AppProvider'
-import type { Appliance, DayPrices } from '../types'
+import type { Appliance, DayPrices, User } from '../types'
 import { installLocalStorageMock } from './mockStorage'
 
 vi.mock('../data/api', () => ({
@@ -47,10 +47,11 @@ afterEach(() => {
 function renderPage(
   appliances: Appliance[] = [],
   initialEntry = '/recommendations',
+  user: User | null = null,
 ) {
   window.localStorage.setItem(
     'wattspot',
-    JSON.stringify({ user: null, appliances, theme: 'dark' }),
+    JSON.stringify({ user, appliances, theme: 'dark' }),
   )
 
   return render(
@@ -87,6 +88,24 @@ describe('RecommendationsPage', () => {
     expect(screen.getByText('Průměrná cena 1,50 Kč/kWh')).toBeInTheDocument()
   })
 
+  it('shows the mock PV coverage when the user has configured PV', async () => {
+    renderPage([washingMachine], '/recommendations', {
+      email: 'fve@example.cz',
+      hasPv: true,
+      postalCode: '50003',
+      pv: { kwp: 8, orientation: 'south', tiltDeg: 35 },
+    })
+
+    expect(
+      await screen.findByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          element.textContent?.replace(/\s+/g, ' ').trim() ===
+            'Modelový odhad FVE pokryje zhruba 0 % spotřeby v tomto okně.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('offers to add an appliance when none are enabled', async () => {
     renderPage([{ ...washingMachine, enabled: false }])
 
@@ -112,17 +131,24 @@ describe('RecommendationsPage', () => {
   })
 
   it('retries a simulated error and announces success', async () => {
+    vi.mocked(getPrices)
+      .mockRejectedValueOnce(new Error('Simulated price API failure'))
+      .mockResolvedValueOnce(todayPrices)
     renderPage([washingMachine], '/recommendations?error=1')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Ceny se nepodařilo načíst.',
     )
+    expect(getPrices).toHaveBeenCalledWith('today', { simulateError: true })
     fireEvent.click(screen.getByRole('button', { name: 'Zkusit znovu' }))
 
     expect(await screen.findByText('Ceny se podařilo načíst.'))
       .toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Pračka' }))
       .toBeInTheDocument()
+    expect(getPrices).toHaveBeenLastCalledWith('today', {
+      simulateError: false,
+    })
   })
 
   it('shows an unavailable state if the price API returns no data', async () => {

@@ -33,7 +33,7 @@ export function DashboardPage() {
   const showEmpty = searchParams.get('empty') === '1'
   const [day, setDay] = useState<Day>('today')
   const [dashboardState, setDashboardState] = useState<DashboardState>({
-    status: showError ? 'error' : showEmpty ? 'empty' : 'loading',
+    status: showEmpty ? 'empty' : 'loading',
   })
   const [successToast, setSuccessToast] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
@@ -42,13 +42,13 @@ export function DashboardPage() {
   useEffect(() => {
     let active = true
 
-    if (showError || showEmpty) {
+    if (showEmpty) {
       return () => {
         active = false
       }
     }
 
-    getPrices(day)
+    getPrices(day, { simulateError: showError })
       .then((prices) => {
         if (!active) return
 
@@ -103,7 +103,7 @@ export function DashboardPage() {
     if (nextDay === day) return
     setSuccessToast(false)
     setDashboardState({
-      status: showError ? 'error' : showEmpty ? 'empty' : 'loading',
+      status: showEmpty ? 'empty' : 'loading',
     })
     setDay(nextDay)
   }

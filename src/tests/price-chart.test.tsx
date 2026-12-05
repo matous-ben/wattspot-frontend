@@ -38,4 +38,24 @@ describe('PriceChart', () => {
     expect(screen.getByText('-0,04 Kč/kWh')).toBeInTheDocument()
     expect(screen.getAllByText('Záporná')).toHaveLength(2)
   })
+
+  it('renders negative prices below the visible zero axis', () => {
+    const points = priceFixtures.tomorrow.points
+    const levels = getLevels(points.map(({ price }) => price))
+
+    render(<PriceChart points={points} levels={levels} />)
+
+    const negativeBar = screen
+      .getByRole('button', { name: '11:00, -0,12 Kč/kWh, Záporná' })
+      .querySelector('span')
+    const positiveBar = screen
+      .getByRole('button', { name: '20:00, 2,53 Kč/kWh, Drahá' })
+      .querySelector('span')
+
+    expect(negativeBar).not.toBeNull()
+    expect(positiveBar).not.toBeNull()
+    expect(Number.parseFloat(negativeBar!.style.top)).toBeGreaterThan(90)
+    expect(Number.parseFloat(negativeBar!.style.height)).toBeGreaterThan(0)
+    expect(Number.parseFloat(positiveBar!.style.top)).toBeLessThan(90)
+  })
 })

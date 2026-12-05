@@ -15,6 +15,18 @@ export type PvPoint = {
   kw: number
 }
 
+export type PvOrientation = 'south' | 'east-west' | 'south-east'
+
+export type PvForecastPoint = {
+  hour: number
+  kwPerKwp: number
+}
+
+export type PvForecast = {
+  source: 'mock'
+  profiles: Record<PvOrientation, PvForecastPoint[]>
+}
+
 export type Appliance = {
   id: string
   name: string
@@ -30,7 +42,7 @@ export type User = {
   postalCode: string
   pv?: {
     kwp: number
-    orientation: 'south' | 'east-west' | 'south-east'
+    orientation: PvOrientation
     tiltDeg: number
   }
 }

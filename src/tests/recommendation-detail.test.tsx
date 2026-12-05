@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPrices } from '../data/api'
 import { RecommendationDetailPage } from '../pages/RecommendationDetailPage'
 import { AppProvider } from '../state/AppProvider'
-import type { Appliance, DayPrices } from '../types'
+import type { Appliance, DayPrices, User } from '../types'
 import { installLocalStorageMock } from './mockStorage'
 
 vi.mock('../data/api', () => ({
@@ -48,10 +48,11 @@ function renderDetail(
   id: string,
   appliances: Appliance[] = [washingMachine],
   initialEntry = `/recommendations/${id}`,
+  user: User | null = null,
 ) {
   window.localStorage.setItem(
     'wattspot',
-    JSON.stringify({ user: null, appliances, theme: 'dark' }),
+    JSON.stringify({ user, appliances, theme: 'dark' }),
   )
 
   return render(
@@ -90,6 +91,26 @@ describe('RecommendationDetailPage', () => {
     expect(screen.getByText('Ušetříš zhruba 14 Kč')).toBeInTheDocument()
   })
 
+  it('shows the mock PV coverage metric when the user has configured PV', async () => {
+    renderDetail(
+      'washer-1',
+      [washingMachine],
+      '/recommendations/washer-1',
+      {
+        email: 'fve@example.cz',
+        hasPv: true,
+        postalCode: '50003',
+        pv: { kwp: 8, orientation: 'south', tiltDeg: 35 },
+      },
+    )
+
+    expect(
+      await screen.findByText('Modelový odhad pokrytí FVE'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('%')).toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+  })
+
   it('shows not-found for an unknown appliance and links back to the list', async () => {
     renderDetail('missing')
 
@@ -126,11 +147,15 @@ describe('RecommendationDetailPage', () => {
   })
 
   it('retries a simulated error and announces success', async () => {
+    vi.mocked(getPrices)
+      .mockRejectedValueOnce(new Error('Simulated price API failure'))
+      .mockResolvedValueOnce(todayPrices)
     renderDetail('washer-1', [washingMachine], '/recommendations/washer-1?error=1')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Ceny se nepodařilo načíst.',
     )
+    expect(getPrices).toHaveBeenCalledWith('today', { simulateError: true })
     fireEvent.click(screen.getByRole('button', { name: 'Zkusit znovu' }))
 
     expect(await screen.findByText('Ceny se podařilo načíst.'))
@@ -138,5 +163,8 @@ describe('RecommendationDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Nejvýhodnější čas' }),
     ).toBeInTheDocument()
+    expect(getPrices).toHaveBeenLastCalledWith('today', {
+      simulateError: false,
+    })
   })
 })

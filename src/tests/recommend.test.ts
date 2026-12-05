@@ -71,6 +71,22 @@ describe('getRecommendations', () => {
     ])
   })
 
+  it('calculates PV coverage from production in the recommended window', () => {
+    const recommendation = getRecommendations(
+      points,
+      [washingMachine],
+      0,
+      [
+        { hour: 0, kw: 0 },
+        { hour: 1, kw: 1 },
+        { hour: 2, kw: 3 },
+        { hour: 3, kw: 0 },
+      ],
+    )
+
+    expect(recommendation[0].pvCoverPct).toBe(100)
+  })
+
   it('skips disabled appliances and recommendations without positive savings', () => {
     const disabledAppliance = { ...washingMachine, enabled: false }
     const noSavingPrices = points.map((point) => ({

@@ -10,8 +10,10 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { MetricCard } from '../components/ui/MetricCard'
 import { Skeleton } from '../components/ui/Skeleton'
 import { getPrices } from '../data/api'
+import pvForecast from '../data/pv-forecast.json'
 import { formatDate, formatPrice } from '../lib/format'
 import { getRecommendations } from '../lib/recommend'
+import { scalePvProfile } from '../lib/pvProduction'
 import { useApp } from '../state/AppContext'
 import type { DayPrices } from '../types'
 
@@ -36,7 +38,7 @@ export function RecommendationDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const showError = searchParams.get('error') === '1'
   const [pricesState, setPricesState] = useState<PricesState>({
-    status: showError ? 'error' : 'loading',
+    status: 'loading',
   })
   const [retryCount, setRetryCount] = useState(0)
   const [successToast, setSuccessToast] = useState(false)
@@ -45,13 +47,13 @@ export function RecommendationDetailPage() {
   useEffect(() => {
     let active = true
 
-    if (!isReady || showError) {
+    if (!isReady) {
       return () => {
         active = false
       }
     }
 
-    getPrices('today')
+    getPrices('today', { simulateError: showError })
       .then((prices) => {
         if (!active) return
 
@@ -97,12 +99,20 @@ export function RecommendationDetailPage() {
   const appliance = state.appliances.find(
     (candidate) => candidate.id === id && candidate.enabled,
   )
+  const pvProduction =
+    state.user?.hasPv && state.user.pv
+      ? scalePvProfile(
+          pvForecast.profiles[state.user.pv.orientation],
+          state.user.pv.kwp,
+        )
+      : undefined
   const recommendation =
     pricesState.status === 'ready'
       ? getRecommendations(
           pricesState.prices.points,
           state.appliances,
           new Date().getHours(),
+          pvProduction,
         ).find((item) => item.applianceId === id)
       : undefined
 
@@ -231,6 +241,13 @@ export function RecommendationDetailPage() {
                   value={formatPrice(recommendation.nowPrice)}
                   unit="Kč/kWh"
                 />
+                {recommendation.pvCoverPct !== undefined && (
+                  <MetricCard
+                    label="Modelový odhad pokrytí FVE"
+                    value={recommendation.pvCoverPct}
+                    unit="%"
+                  />
+                )}
               </div>
 
               <Button

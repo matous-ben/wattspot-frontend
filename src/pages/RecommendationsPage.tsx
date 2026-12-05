@@ -7,9 +7,11 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { getPrices } from '../data/api'
+import pvForecast from '../data/pv-forecast.json'
 import { useApp } from '../state/AppContext'
 import { formatDate } from '../lib/format'
 import { getRecommendations } from '../lib/recommend'
+import { scalePvProfile } from '../lib/pvProduction'
 import type { DayPrices } from '../types'
 
 type PricesState =
@@ -24,7 +26,7 @@ export function RecommendationsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const showError = searchParams.get('error') === '1'
   const [pricesState, setPricesState] = useState<PricesState>({
-    status: showError ? 'error' : 'loading',
+    status: 'loading',
   })
   const [retryCount, setRetryCount] = useState(0)
   const [successToast, setSuccessToast] = useState(false)
@@ -33,13 +35,13 @@ export function RecommendationsPage() {
   useEffect(() => {
     let active = true
 
-    if (!isReady || showError) {
+    if (!isReady) {
       return () => {
         active = false
       }
     }
 
-    getPrices('today')
+    getPrices('today', { simulateError: showError })
       .then((prices) => {
         if (!active) return
 
@@ -85,12 +87,20 @@ export function RecommendationsPage() {
   const activeAppliances = state.appliances.filter(
     (appliance) => appliance.enabled,
   )
+  const pvProduction =
+    state.user?.hasPv && state.user.pv
+      ? scalePvProfile(
+          pvForecast.profiles[state.user.pv.orientation],
+          state.user.pv.kwp,
+        )
+      : undefined
   const recommendations =
     pricesState.status === 'ready'
       ? getRecommendations(
           pricesState.prices.points,
           state.appliances,
           new Date().getHours(),
+          pvProduction,
         )
       : []
   const applianceById = new Map(

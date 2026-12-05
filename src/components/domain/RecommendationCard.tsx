@@ -65,6 +65,16 @@ export function RecommendationCard({
         Průměrná cena {formatPrice(recommendation.avgPrice)} Kč/kWh
       </p>
 
+      {recommendation.pvCoverPct !== undefined && (
+        <p className="text-sm text-fg-muted tabular-nums">
+          Modelový odhad FVE pokryje zhruba{' '}
+          <span className="font-semibold text-fg">
+            {recommendation.pvCoverPct} %
+          </span>{' '}
+          spotřeby v tomto okně.
+        </p>
+      )}
+
       <Link
         to={`/recommendations/${appliance.id}`}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-accent hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"

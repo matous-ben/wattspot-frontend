@@ -61,4 +61,17 @@ describe('getPrices', () => {
 
     await expect(request).resolves.toEqual(priceFixtures.tomorrow)
   })
+
+  it('rejects when a simulated API error is requested', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 10, 26, 13))
+
+    const request = getPrices('today', { simulateError: true })
+    const rejection = expect(request).rejects.toThrow(
+      'Simulated price API failure',
+    )
+    await vi.advanceTimersByTimeAsync(800)
+
+    await rejection
+  })
 })

@@ -1,4 +1,9 @@
-import type { Appliance, PricePoint, Recommendation } from '../types'
+import type {
+  Appliance,
+  PricePoint,
+  PvPoint,
+  Recommendation,
+} from '../types'
 
 export type BestWindow = {
   startHour: number
@@ -42,6 +47,7 @@ export function getRecommendations(
   points: PricePoint[],
   appliances: Appliance[],
   currentHour: number,
+  pvProduction?: PvPoint[],
 ): Recommendation[] {
   const orderedPoints = [...points].sort((a, b) => a.hour - b.hour)
   const nowPrice = orderedPoints.find(
@@ -66,6 +72,22 @@ export function getRecommendations(
 
     if (savingKc <= 0) continue
 
+    const windowProduction = pvProduction?.filter(
+      ({ hour }) => hour >= window.startHour && hour < window.endHour,
+    )
+    const pvCoverPct =
+      windowProduction?.length === appliance.durationH
+        ? Math.min(
+            100,
+            Math.round(
+              (windowProduction.reduce((sum, point) => sum + point.kw, 0) /
+                appliance.durationH /
+                appliance.powerKw) *
+                100,
+            ),
+          )
+        : undefined
+
     recommendations.push({
       applianceId: appliance.id,
       startHour: window.startHour,
@@ -73,6 +95,7 @@ export function getRecommendations(
       avgPrice: window.avgPrice,
       nowPrice,
       savingKc,
+      ...(pvCoverPct === undefined ? {} : { pvCoverPct }),
     })
   }
 
