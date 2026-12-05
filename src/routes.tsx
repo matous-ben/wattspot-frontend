@@ -10,6 +10,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { ComponentPreviewPage } from './pages/ComponentPreviewPage'
 import { RegistrationPage } from './pages/RegistrationPage'
 import { LandingPage } from './pages/LandingPage'
+import { DemoPage } from './pages/DemoPage'
 import { LoginPage } from './pages/LoginPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { WelcomePage } from './pages/onboarding/WelcomePage'
@@ -27,6 +28,7 @@ const developmentRoutes = import.meta.env.DEV
 
 export const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
+  { path: '/demo', element: <DemoPage /> },
   { path: '/register', element: <RegistrationPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
